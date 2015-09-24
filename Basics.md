@@ -8,7 +8,7 @@ Clients can also dry-run messages against handlers - input & user-meta validatio
 
 Dispatcher also exposes all meta-data of the handlers to the clients - including input & output schemas, all (nested) declared rules etc. Clients can also list all or available handlers, based on the given client context.
 
-PIC.
+![swagger-example](https://raw.githubusercontent.com/wiki/metosin/kekkonen/basics.png)
 
 The examples below might use the following namespace aliases:
 
@@ -273,6 +273,6 @@ Both the schema and default for the options are found in [kekkonen.core](https:/
 
 ### Simplest possible dispatcher
 
-```
+```clj
 (def dispatcher (k/dispatcher {:handlers {:api (k/handler {:name :echo} identity)))])
 ```
