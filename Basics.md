@@ -1,12 +1,18 @@
 # Basics
 
-Kekkonen offers a multimethod-like dispatch for tagged Clojure functions, the *handlers*. Handlers are linked to *virtual namespaces* and explicitely registered to a *dispatcher*, which compiles a dispatch tree together with *transformers*, *type-resolver*, *coercion matchers*, *user-meta-handlers* and an dispatcher state, the *context*.
+Kekkonen offers a multimethod-like dispatch for tagged Clojure functions, the *handlers*. Handlers are linked
+to *virtual namespaces* and explicitely registered to a *dispatcher*, which compiles a dispatch tree together with
+*transformers*, *type-resolver*, *coercion matchers*, *user-meta-handlers* and an dispatcher state, the *context*.
 
-Clients create message *contexts* and send them to the dispatcher, which finds the correct handler for the message (dispatcher based on the fully qualified virtual name of the handler, called *action*), runs all declared context validation rules, transformations and state merging before invoking the handler with the transformed context.
+Clients create message *contexts* and send them to the dispatcher, which finds the correct handler for the message
+(dispatcher based on the fully qualified virtual name of the handler, called *action*), runs all declared context
+validation rules, transformations and state merging before invoking the handler with the transformed context.
 
-Clients can also dry-run messages against handlers - input & user-meta validation rules are executed, `nil` is returned if the context could be executed against a handler.
+Clients can also dry-run messages against handlers - input & user-meta validation rules are executed, `nil` is returned
+if the context could be executed against a handler.
 
-Dispatcher also exposes all meta-data of the handlers to the clients - including input & output schemas, all (nested) declared rules etc. Clients can also list all or available handlers, based on the given client context.
+Dispatcher also exposes all meta-data of the handlers to the clients - including input & output schemas, all (nested)
+declared rules etc. Clients can also list all or available handlers, based on the given client context.
 
 ![swagger-example](https://raw.githubusercontent.com/wiki/metosin/kekkonen/basics.png)
 
@@ -18,9 +24,13 @@ The examples below might use the following namespace aliases:
 (require '[plumbing.core :as p])
 ```
 
+For full set of features, read the [source](https://github.com/metosin/kekkonen/blob/master/src/kekkonen/core.clj) and
+the [tests](https://github.com/metosin/kekkonen/blob/master/test/kekkonen/core_test.clj).
+
 ## Context
 
-Context is an immutable map that can contain anything. Keyword keys should be used if one want to use the smart destructuring of the Plumbing library. There are several different logical contexts:
+Context is an immutable map that can contain anything. Keyword keys should be used if one want to use the smart
+destructuring of the Plumbing library. There are several different logical contexts:
 
 * client context: created by the client as a message to be send to the dispatcher
 * dispatcher context: a dispatcher-level default state to be deep-merged to a client context when dispatching
@@ -86,7 +96,8 @@ the handler to be identified with both name and type.
 * Name is resolved from the handler meta-data `:name` (a keyword or a symbol)
 * Type resolution is defined by the dispatcher
 
-The default dispatcher allows only handlers of type `:handler` to be registered. Type is read either from the `:type` or `:handler` meta-data.
+The default dispatcher allows only handlers of type `:handler` to be registered. Type is read either from the `:type`
+or `:handler` meta-data.
 
 Dispatchers also read the following meta-data from handlers:
 
@@ -127,7 +138,8 @@ With a helper fn with input, output and description defined:
 
 ### Var handler examples
 
-When using Vars, meta-data should be set to Var instead of the Function. `:name` is set automatically by the Clojure compiler. Doc-string will be mapped to `:description`.
+When using Vars, meta-data should be set to Var instead of the Function. `:name` is set automatically by the Clojure
+compiler. Doc-string will be mapped to `:description`.
 
 ```clj
 (defn ^:handler my-handler [context]
@@ -196,9 +208,12 @@ With fnk-input, fnk-output and description defined:
 ## Namespaces & collecting handlers
 
 Kekkonen introduces a concept called (virtual) namespace for organizing the handlers. Normal clojure namespaces
-are not used, as they would create a tight coupling between the client and the actual handler implementation and thus would make refactoring harder.
+are not used, as they would create a tight coupling between the client and the actual handler implementation and thus
+would make refactoring harder.
 
-Virtual namespaces are defined by the `kekkonen.core/Namespace` record, which has a keyword name and extra meta-data map on it. The whole namespace tree is a nested map with `Namespace`s as keys and either handlers or subnamespaces as values.
+Virtual namespaces are defined by the `kekkonen.core/Namespace` record, which has a keyword name and extra meta-data
+map on it. The whole namespace tree is a nested map with `Namespace`s as keys and either handlers or subnamespaces as
+values.
 
 ```clj
 ; a simple namespace
@@ -207,13 +222,18 @@ Virtual namespaces are defined by the `kekkonen.core/Namespace` record, which ha
 ; namespace with custom meta-data (just for admins)
 (def admin-ns (k/namespace {:name :admin ::roles #{:admin}}))
 
-(p/defnk ^:handler reset-db! [] "resetted db")
+(def reset-db!
+  (k/handler
+    {:name :reset-db!}
+    (fn [context] "resetted db!")))
 
 ; a namespace tree
-(def handlers {api-ns {admin-ns #'reset-db!}})
+(def handlers {api-ns {admin-ns reset-db!}})
 ```
 
-Dispatcher calls `kekkonen.core/Collector` protocol to process the namespace tree: namespace names are used to build the fully-qalified dispatch value for the handlers, called `:action`. All namespace meta-datas are added to all handlers under them. Collection process returns a map of action->handler that is used for the dispatching.
+Dispatcher calls `kekkonen.core/Collector` protocol to process the namespace tree: namespace names are used to build
+the fully-qalified dispatch value for the handlers, called `:action`. All namespace meta-datas are added to all
+handlers under them. Collection process returns a map of action->handler that is used for the dispatching.
 
 There are some handy extensions for the `Collector` that help in building the namespace tree:
 
@@ -239,7 +259,6 @@ There are some handy extensions for the `Collector` that help in building the na
        :common (k/handler 
                  {:name :ping) 
                  (fn [_] (ok {:ping "pong") ; inlined fn handler
-    ; just for admins
     admin-ns {:es 'my-app.admin.elasticseach
               :users 'my-app.admin.user}})
 ```
@@ -260,19 +279,25 @@ which would create the following fully-qualified actions (mapped to handlers):
 
 ## Dispatcher
 
-Dispatcher is the core concept of Kekkonen and implemented as a immutable Map. One can create a dispatcher with `(k/dispatcher options)` function. The following options are available:
+Dispatcher is the core concept of Kekkonen and implemented as a immutable Map. One can create a dispatcher with
+`(k/dispatcher options)` function. The following options are available:
 
 * `:handlers` a map containing the namespace-tree of handlers
 * `:context` *(optional)* initial state for the dispatcher, request contexts are deep-merged with this
 * `:type-resolver` *(optional)* a function to verify if the proposed handler is accepted
 * `:transformers` *(optional)* request context transformers (function of context->context)
-* `:coercion` -> `:input`, `:output` *(optional) overridable coercion matchers for both input & output
+* `:coercion` -> `:input`, `:output` *(optional)* overridable coercion matchers for both input & output
 * `:user` (optional) an explicit map of all valid extra meta-data keys and functions how to process them
 
-Both the schema and default for the options are found in [kekkonen.core](https://github.com/metosin/kekkonen/blob/master/src/kekkonen/core.clj) namespace.
+Both the schema and default for the options are found in
+[kekkonen.core](https://github.com/metosin/kekkonen/blob/master/src/kekkonen/core.clj) namespace.
 
 ### Simplest possible dispatcher
 
 ```clj
 (def dispatcher (k/dispatcher {:handlers {:api (k/handler {:name :echo} identity)))])
 ```
+
+##
+
+Next up, [Apis](https://github.com/metosin/kekkonen/wiki/Apis)
