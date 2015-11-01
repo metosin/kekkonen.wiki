@@ -270,7 +270,7 @@ Clients can also use the following dispatcher browsing functions:
   (k/dispatcher 
     {:handlers {:api (k/handler {:name :hello} (constantly "hello world"))}}))
 
-(k/invoke ispatcher :api/hello)
+(k/invoke dispatcher :api/hello)
 ; => "hello world"
 ```
 
