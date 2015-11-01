@@ -266,7 +266,9 @@ Clients can also use the following dispatcher browsing functions:
 ### Hello World
 
 ```clj
-(def dispatcher (k/dispatcher {:handlers {:api (k/handler {:name :hello} (constantly "hello world"))}}))
+(def dispatcher 
+  (k/dispatcher 
+    {:handlers {:api (k/handler {:name :hello} (constantly "hello world"))}}))
 
 (k/invoke ispatcher :api/hello)
 ; => "hello world"
