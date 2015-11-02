@@ -4,7 +4,7 @@ Kekkonen offers a multimethod-like dispatch for tagged Clojure functions called 
 into **virtual namespaces**, which are registered into a **dispatcher**. Clients create an (invocation) **context** and
 *invoke* the handler via dispatcher with context and full path to handler, called **action**, as the dispatch value.
 
-![swagger-example](https://raw.githubusercontent.com/wiki/metosin/kekkonen/basics.png)
+![basics](https://raw.githubusercontent.com/wiki/metosin/kekkonen/basics.png)
 
 The examples below might use the following namespace aliases:
 
